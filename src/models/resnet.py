@@ -50,24 +50,25 @@ class BasicBlock(nn.Module):
 
 
 class ResNet(nn.Module):
-    def __init__(self, n, num_classes=100):
+    def __init__(self, n, num_classes=100, channels=(16, 16, 32, 64)):
         super().__init__()
+        stem, c1, c2, c3 = channels
         self.conv1 = nn.Conv2d(
             in_channels=3,
-            out_channels=16,
+            out_channels=stem,
             kernel_size=3,
             stride=1,
             padding=1,
             bias=False,
         )
-        self.bn1 = nn.BatchNorm2d(16)
+        self.bn1 = nn.BatchNorm2d(stem)
         self.relu = nn.ReLU()
-        self.in_channels = 16
-        self.layer1 = self._make_layer(16, n, 1)
-        self.layer2 = self._make_layer(32, n, 2)
-        self.layer3 = self._make_layer(64, n, 2)
+        self.in_channels = stem
+        self.layer1 = self._make_layer(c1, n, 1)
+        self.layer2 = self._make_layer(c2, n, 2)
+        self.layer3 = self._make_layer(c3, n, 2)
         self.avgpool = nn.AdaptiveAvgPool2d(1)
-        self.fc = nn.Linear(64, num_classes)
+        self.fc = nn.Linear(c3, num_classes)
 
     def _make_layer(self, out_channels, blocks, stride):
         layers = []

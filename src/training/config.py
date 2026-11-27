@@ -34,6 +34,7 @@ class TrainingConfig:
     resume_from_checkpoint: bool = False
     nesterov: bool = True
     distillation: DistillationConfig = field(default_factory=DistillationConfig)
+    channels: tuple[int, int, int, int]
 
     def get_run_name(self) -> str:
         """

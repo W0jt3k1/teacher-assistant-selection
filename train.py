@@ -44,7 +44,7 @@ def train_experiment(config: TrainingConfig):
     epochs_without_improvement = 0
 
     model_name = config.get_run_name()
-    model = ResNet(n=config.model_n).to(device)
+    model = ResNet(n=config.model_n, channels=config.channels).to(device)
     teacher = None
     if config.method == "distillation":
         if config.distillation.teacher_checkpoint is None:
