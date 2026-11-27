@@ -231,6 +231,7 @@ __pycache__/
 /data/
 /checkpoints/
 /reports/
+/wandb/
 # IDE
 .vscode/
 .idea/

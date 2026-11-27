@@ -3,6 +3,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
+import wandb
 
 from src.training.metrics import log_metrics
 from src.training.distillation import distill_one_epoch
@@ -115,97 +116,117 @@ def train_experiment(config: TrainingConfig):
     # Data and model
     train_loader, val_loader, _ = get_data()
 
-    # Training
-    for epoch in range(start_epoch, epochs + 1):
-        current_lr = optimizer.param_groups[0]["lr"]
-        if config.method == "distillation":
-            train_loss, train_acc = distill_one_epoch(
-                teacher,
-                model,
-                train_loader,
-                optimizer,
-                device,
-                alpha=config.distillation.alpha,
-                temperature=config.distillation.temperature,
-            )
-        elif config.method == "supervised":
-            train_loss, train_acc = train_one_epoch(
-                model, train_loader, optimizer, criterion, device
-            )
-        else:
-            raise ValueError(f"Unknown training method: {config.method}")
+    with wandb.init(
+        project="teacher-assistant-selection",
+        name=model_name,
+        config=asdict(config),
+    ) as run:
+        run.define_metric("epoch")
+        run.define_metric("train/*", step_metric="epoch")
+        run.define_metric("val/*", step_metric="epoch")
+        run.define_metric("learning_rate", step_metric="epoch")
 
-        val_loss, val_acc = evaluate(model, val_loader, criterion, device)
+        # Training
+        for epoch in range(start_epoch, epochs + 1):
+            current_lr = optimizer.param_groups[0]["lr"]
+            if config.method == "distillation":
+                train_loss, train_acc = distill_one_epoch(
+                    teacher,
+                    model,
+                    train_loader,
+                    optimizer,
+                    device,
+                    alpha=config.distillation.alpha,
+                    temperature=config.distillation.temperature,
+                )
+            elif config.method == "supervised":
+                train_loss, train_acc = train_one_epoch(
+                    model, train_loader, optimizer, criterion, device
+                )
+            else:
+                raise ValueError(f"Unknown training method: {config.method}")
 
-        # Save best model
-        if val_acc > best_val_acc:
-            best_val_acc = val_acc
-            save_checkpoint(
+            val_loss, val_acc = evaluate(model, val_loader, criterion, device)
+
+            # Save best model
+            if val_acc > best_val_acc:
+                best_val_acc = val_acc
+                save_checkpoint(
+                    {
+                        "epoch": epoch,
+                        "model_state_dict": model.state_dict(),
+                        "val_acc": val_acc,
+                    },
+                    checkpoints_path / "best.pt",
+                )
+            # Early stopping counter
+            if val_acc > early_stopping_best + min_delta:
+                early_stopping_best = val_acc
+                epochs_without_improvement = 0
+            else:
+                epochs_without_improvement += 1
+
+            # Learning rate scheduler
+            scheduler.step()
+
+            # Save training checkpoint every 10 epochs
+            if (
+                epoch % config.checkpoint_interval == 0
+                or epoch == epochs
+                or (
+                    epochs_without_improvement >= config.patience
+                    and config.early_stopping_enabled
+                )
+            ):
+                save_checkpoint(
+                    {
+                        "epoch": epoch,
+                        "model_state_dict": model.state_dict(),
+                        "optimizer_state_dict": optimizer.state_dict(),
+                        "scheduler_state_dict": scheduler.state_dict(),
+                        "val_acc": val_acc,
+                        "best_val_acc": best_val_acc,
+                        "early_stopping_best": early_stopping_best,
+                        "epochs_without_improvement": epochs_without_improvement,
+                        "config": asdict(config),
+                    },
+                    checkpoints_path / "last.pt",
+                )
+
+            # Logging
+            print(
+                f"Epoch {epoch}/{epochs} | "
+                f"LR: {current_lr:.5f} | "
+                f"Train loss: {train_loss:.4f}, acc: {train_acc:.2%} | "
+                f"Val loss: {val_loss:.4f}, acc: {val_acc:.2%}"
+            )
+            log_metrics(
+                path=checkpoints_path / "metrics.csv",
+                epoch=epoch,
+                learning_rate=current_lr,
+                train_loss=train_loss,
+                train_accuracy=train_acc,
+                val_loss=val_loss,
+                val_accuracy=val_acc,
+            )
+            run.log(
                 {
                     "epoch": epoch,
-                    "model_state_dict": model.state_dict(),
-                    "val_acc": val_acc,
-                },
-                checkpoints_path / "best.pt",
+                    "learning_rate": current_lr,
+                    "train/loss": train_loss,
+                    "train/accuracy": train_acc,
+                    "val/loss": val_loss,
+                    "val/accuracy": val_acc,
+                }
             )
-        # Early stopping counter
-        if val_acc > early_stopping_best + min_delta:
-            early_stopping_best = val_acc
-            epochs_without_improvement = 0
-        else:
-            epochs_without_improvement += 1
-
-        # Learning rate scheduler
-        scheduler.step()
-
-        # Save training checkpoint every 10 epochs
-        if (
-            epoch % config.checkpoint_interval == 0
-            or epoch == epochs
-            or (
-                epochs_without_improvement >= config.patience
-                and config.early_stopping_enabled
-            )
-        ):
-            save_checkpoint(
-                {
-                    "epoch": epoch,
-                    "model_state_dict": model.state_dict(),
-                    "optimizer_state_dict": optimizer.state_dict(),
-                    "scheduler_state_dict": scheduler.state_dict(),
-                    "val_acc": val_acc,
-                    "best_val_acc": best_val_acc,
-                    "early_stopping_best": early_stopping_best,
-                    "epochs_without_improvement": epochs_without_improvement,
-                    "config": asdict(config),
-                },
-                checkpoints_path / "last.pt",
-            )
-
-        # Logging
-        print(
-            f"Epoch {epoch}/{epochs} | "
-            f"LR: {current_lr:.5f} | "
-            f"Train loss: {train_loss:.4f}, acc: {train_acc:.2%} | "
-            f"Val loss: {val_loss:.4f}, acc: {val_acc:.2%}"
-        )
-        log_metrics(
-            path=checkpoints_path / "metrics.csv",
-            epoch=epoch,
-            learning_rate=current_lr,
-            train_loss=train_loss,
-            train_accuracy=train_acc,
-            val_loss=val_loss,
-            val_accuracy=val_acc,
-        )
-        if (
-            config.early_stopping_enabled
-            and epochs_without_improvement >= config.patience
-        ):
-            print(f"Early stopping at epoch {epoch}")
-            break
-
-    print(f"\nBest validation accuracy: {best_val_acc:.2%}")
+            if (
+                config.early_stopping_enabled
+                and epochs_without_improvement >= config.patience
+            ):
+                print(f"Early stopping at epoch {epoch}")
+                break
+        run.summary["best_val_accuracy"] = best_val_acc
+        print(f"\nBest validation accuracy: {best_val_acc:.2%}")
 
 
 def main():
