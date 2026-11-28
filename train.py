@@ -62,7 +62,8 @@ def train_experiment(config: TrainingConfig):
     checkpoints_path = Path("checkpoints") / model_name
     checkpoints_path.mkdir(parents=True, exist_ok=True)
 
-    criterion = nn.CrossEntropyLoss()
+    criterion = nn.CrossEntropyLoss(label_smoothing=config.label_smoothing)
+    val_criterion = nn.CrossEntropyLoss()
 
     optimizer = optim.SGD(
         model.parameters(),
@@ -146,7 +147,7 @@ def train_experiment(config: TrainingConfig):
             else:
                 raise ValueError(f"Unknown training method: {config.method}")
 
-            val_loss, val_acc = evaluate(model, val_loader, criterion, device)
+            val_loss, val_acc = evaluate(model, val_loader, val_criterion, device)
 
             # Save best model
             if val_acc > best_val_acc:
