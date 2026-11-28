@@ -74,12 +74,9 @@ def train_experiment(config: TrainingConfig):
         nesterov=config.nesterov,
     )
 
-    scheduler = MultiStepLR(
-        optimizer,
-        milestones=list(config.milestones),
-        gamma=config.gamma,
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer, T_max=config.epochs, eta_min=1e-4
     )
-
     # Resume from checkpoint if specified
     start_epoch = 1
 
@@ -190,6 +187,8 @@ def train_experiment(config: TrainingConfig):
                         "early_stopping_best": early_stopping_best,
                         "epochs_without_improvement": epochs_without_improvement,
                         "config": asdict(config),
+                        "scheduler": "cosine",
+                        "eta_min": 1e-4,
                     },
                     checkpoints_path / "last.pt",
                 )

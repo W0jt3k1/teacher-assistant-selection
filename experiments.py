@@ -3,7 +3,7 @@ from src.training.config import TrainingConfig
 experiments = [
     TrainingConfig(
         method="supervised",
-        run_name="teacher-resnet32x4",
+        run_name="teacher-resnet32x4-cosine",
         model_n=5,
         channels=(32, 64, 128, 256),
         epochs=150,
@@ -11,12 +11,13 @@ experiments = [
         milestones=(75, 112),
         gamma=0.1,
         label_smoothing=0.1,
-        early_stopping_enabled=True,
+        early_stopping_enabled=False,
         patience=30,
+        resume_from_checkpoint=True,
     ),
     TrainingConfig(
         method="supervised",
-        run_name="student-resnet8x4-baseline-ls01",
+        run_name="student-resnet8x4-baseline-ls01-cosine",
         model_n=1,
         channels=(32, 64, 128, 256),
         epochs=150,
@@ -24,12 +25,12 @@ experiments = [
         milestones=(75, 112),
         gamma=0.1,
         label_smoothing=0.1,
-        early_stopping_enabled=True,
+        early_stopping_enabled=False,
         patience=30,
     ),
     TrainingConfig(
         method="supervised",
-        run_name="student-resnet8-baseline-ls01",
+        run_name="student-resnet8-baseline-ls01-cosine",
         model_n=1,
         channels=(16, 16, 32, 64),
         epochs=150,
@@ -37,7 +38,7 @@ experiments = [
         milestones=(75, 112),
         gamma=0.1,
         label_smoothing=0.1,
-        early_stopping_enabled=True,
+        early_stopping_enabled=False,
         patience=30,
     ),
 ]
