@@ -52,7 +52,10 @@ def train_experiment(config: TrainingConfig):
                 "Teacher checkpoint must be provided for knowledge distillation."
             )
         teacher_checkpoint_path = Path(config.distillation.teacher_checkpoint)
-        teacher = ResNet(n=config.distillation.teacher_model_n).to(device)
+        teacher = ResNet(
+            n=config.distillation.teacher_model_n,
+            channels=config.distillation.teacher_channels,
+        ).to(device)
         teacher.load_state_dict(
             load_checkpoint(teacher_checkpoint_path, device)["model_state_dict"]
         )
@@ -74,17 +77,18 @@ def train_experiment(config: TrainingConfig):
         nesterov=config.nesterov,
     )
 
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
-        optimizer, T_max=config.epochs, eta_min=1e-4
+    scheduler = torch.optim.lr_scheduler.MultiStepLR(
+        optimizer,
+        milestones=config.milestones,
+        gamma=config.gamma,
     )
-    # Resume from checkpoint if specified
-    start_epoch = 1
 
     if not config.resume_from_checkpoint:
         if (checkpoints_path / "best.pt").exists() or (
             checkpoints_path / "last.pt"
         ).exists():
             raise FileExistsError(f"Checkpoints already exist in {checkpoints_path}")
+    start_epoch = 1
     if config.resume_from_checkpoint:
         last_checkpoint_path = checkpoints_path / "last.pt"
 
@@ -136,6 +140,7 @@ def train_experiment(config: TrainingConfig):
                     device,
                     alpha=config.distillation.alpha,
                     temperature=config.distillation.temperature,
+                    label_smoothing=config.label_smoothing,
                 )
             elif config.method == "supervised":
                 train_loss, train_acc = train_one_epoch(

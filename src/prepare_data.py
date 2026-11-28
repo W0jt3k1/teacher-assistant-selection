@@ -5,6 +5,7 @@ from torchvision.transforms import (
     RandomHorizontalFlip,
     ToTensor,
     Normalize,
+    RandAugment,
 )
 from torch.utils.data import random_split, Subset, DataLoader
 import torch
@@ -37,6 +38,7 @@ def train_transform():
     transform = [
         RandomCrop(size=32, padding=4),
         RandomHorizontalFlip(p=0.5),
+        RandAugment(num_ops=2, magnitude=9),
         ToTensor(),
         Normalize(mean=mean, std=std),
     ]

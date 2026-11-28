@@ -7,6 +7,7 @@ class DistillationConfig:
     temperature: float = 4.0
     teacher_checkpoint: str | None = None
     teacher_model_n: int = 18
+    teacher_channels: int = 16
 
 
 @dataclass

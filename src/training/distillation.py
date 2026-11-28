@@ -3,9 +3,16 @@ import torch
 from tqdm import tqdm
 
 
-def kd_loss(student_logits, teacher_logits, targets, alpha=0.5, temperature=4.0):
+def kd_loss(
+    student_logits,
+    teacher_logits,
+    targets,
+    alpha=0.5,
+    temperature=4.0,
+    label_smoothing=0.0,
+):
 
-    ce_loss = F.cross_entropy(student_logits, targets)
+    ce_loss = F.cross_entropy(student_logits, targets, label_smoothing=label_smoothing)
 
     kd_loss = F.kl_div(
         F.log_softmax(student_logits / temperature, dim=1),
@@ -24,6 +31,7 @@ def distill_one_epoch(
     device,
     alpha=0.5,
     temperature=4.0,
+    label_smoothing=0.0,
 ):
     teacher.eval()
     student.train()
@@ -48,6 +56,7 @@ def distill_one_epoch(
             targets,
             alpha,
             temperature,
+            label_smoothing=label_smoothing,
         )
 
         optimizer.zero_grad()
