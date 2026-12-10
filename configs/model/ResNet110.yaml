@@ -1,0 +1,4 @@
+_target_: src.models.resnet.ResNet
+n: 18
+num_classes: 100
+channels: [16,16,32,64]

@@ -1,0 +1,9 @@
+# @package _global_
+defaults:
+  - override /model: ResNet8
+  - override /method: distillation
+  - override /model@method.teacher.model: ResNet110
+run_name: student-resnet8-kd-resnet110-refactor
+method:
+  teacher:
+    checkpoint: checkpoints/teacher-resnet110/best.pt

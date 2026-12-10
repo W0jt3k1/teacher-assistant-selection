@@ -235,3 +235,5 @@ __pycache__/
 # IDE
 .vscode/
 .idea/
+
+outputs/

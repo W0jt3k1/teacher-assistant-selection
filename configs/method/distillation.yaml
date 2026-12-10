@@ -1,0 +1,8 @@
+defaults:
+  - /model@teacher.model: resnet32x4
+
+name: distillation
+alpha: 0.5
+temperature : 4
+teacher:
+  checkpoint: ???

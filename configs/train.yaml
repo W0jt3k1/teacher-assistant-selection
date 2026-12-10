@@ -1,0 +1,25 @@
+defaults:
+  - model: ???
+  - optimizer: SGD
+  - scheduler: MultiStepLR
+  - method: supervised
+  - data: cifar100
+  - logger: wandb
+  - _self_
+  - experiment: null
+
+seed: 42
+epochs: 150
+run_name: ???
+label_smoothing: 0.0
+resume: false
+
+early_stopping:
+  enabled: false
+  patience: 45
+  min_delta: 1.0e-3
+
+checkpoint:
+  dir: checkpoints/${run_name}
+  interval: 10
+

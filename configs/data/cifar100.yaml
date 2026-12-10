@@ -1,0 +1,5 @@
+root: data/
+batch_size: 128
+eval_batch_size: 256
+val_size: 5000
+split_seed: 42
